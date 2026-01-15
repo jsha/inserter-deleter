@@ -1,0 +1,34 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: mysql-inserter-deleter
+    environment:
+      MYSQL_ROOT_PASSWORD: xK9mP2vQ7nR4wT8bY3zA6cE1dF5gH9
+      MYSQL_DATABASE: testdb
+    command: --max_connections=500 --innodb-buffer-pool-size=20G --innodb-buffer-pool-instances=20 --innodb-purge-batch-size=500
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-pxK9mP2vQ7nR4wT8bY3zA6cE1dF5gH9"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build: .
+    container_name: inserter-deleter-app
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DSN: "root:xK9mP2vQ7nR4wT8bY3zA6cE1dF5gH9@tcp(mysql:3306)/testdb"
+    command: ["./inserter-deleter", "-dsn",
+    "root:xK9mP2vQ7nR4wT8bY3zA6cE1dF5gH9@tcp(mysql:3306)/testdb",
+    "-num-inserters", "200", "-num-deleters", "1", "-chunk-size", "5000",
+    "-total-inserts", "100000",
+    ]
+
+volumes:
+  mysql_data:
